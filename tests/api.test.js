@@ -60,6 +60,27 @@ describe("Posts", () => {
     expect(res.body.data.length).toBeGreaterThan(0);
   });
 
+  test("owner can update the title (200)", async () => {
+    const res = await request(app).put(`/posts/${postId}`).set("Authorization", `Bearer ${token}`)
+      .send({ title: "Edited title" });
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe("Edited title");
+    expect(res.body.content).toBe("Hello");
+  });
+
+  test("PUT cannot reassign authorId (mass assignment)", async () => {
+    const before = await request(app).get(`/posts/${postId}`);
+    const other = await request(app).post("/auth/register").send({
+      firstname: "Mallory", lastname: "X", email: "mallory@example.com", password: "s3cret",
+    });
+    const res = await request(app).put(`/posts/${postId}`).set("Authorization", `Bearer ${token}`)
+      .send({ title: "Still mine", authorId: other.body.user.id });
+    expect(res.status).toBe(200);
+    const after = await request(app).get(`/posts/${postId}`);
+    expect(after.body.authorId).toBe(before.body.authorId);
+    expect(after.body.title).toBe("Still mine");
+  });
+
   test("another user cannot delete someone else's post (403)", async () => {
     const other = await request(app).post("/auth/register").send({
       firstname: "Eve", lastname: "X", email: "eve@example.com", password: "s3cret",

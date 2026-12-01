@@ -51,12 +51,13 @@ router.post("/posts", authenticate, wrap(async (req, res) => {
   res.status(201).json(post);
 }));
 
-// PUT /posts/:id — auth required; only the author may edit.
+// PUT /posts/:id - auth required; only the author may edit.
+// Only editable fields are applied, so a client cannot reassign authorId or overwrite id/timestamps.
 router.put("/posts/:id", authenticate, wrap(async (req, res) => {
   const post = await Post.findByPk(req.params.id);
   if (!post) return res.sendStatus(404);
   if (post.authorId !== req.user.id) return res.status(403).json({ error: "not your post" });
-  await post.update(req.body);
+  await post.update(req.body, { fields: ["title", "content", "tags"] });
   res.json(post);
 }));
 
