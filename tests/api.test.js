@@ -31,6 +31,33 @@ describe("Auth", () => {
   });
 });
 
+describe("Users", () => {
+  test("GET /users/me without a token is rejected (401)", async () => {
+    const res = await request(app).get("/users/me");
+    expect(res.status).toBe(401);
+  });
+
+  test("GET /users/me returns the authenticated profile with posts, no password", async () => {
+    const res = await request(app).get("/users/me").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.email).toBe("aziz@example.com");
+    expect(res.body.password).toBeUndefined();
+    expect(res.body.posts).toBeDefined();
+  });
+
+  test("GET /users lists users without exposing passwords", async () => {
+    const res = await request(app).get("/users");
+    expect(res.status).toBe(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body.every((u) => u.password === undefined)).toBe(true);
+  });
+
+  test("GET /users/:id returns 404 for an unknown id", async () => {
+    const res = await request(app).get("/users/999999");
+    expect(res.status).toBe(404);
+  });
+});
+
 describe("Posts", () => {
   let postId;
 
