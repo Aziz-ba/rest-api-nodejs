@@ -56,6 +56,29 @@ describe("Users", () => {
     const res = await request(app).get("/users/999999");
     expect(res.status).toBe(404);
   });
+
+  test("updating the profile without a token is rejected (401)", async () => {
+    const res = await request(app).put("/users/me").send({ firstname: "Nope" });
+    expect(res.status).toBe(401);
+  });
+
+  test("the authenticated user can update their own name", async () => {
+    const res = await request(app).put("/users/me").set("Authorization", `Bearer ${token}`)
+      .send({ firstname: "Updated" });
+    expect(res.status).toBe(200);
+    expect(res.body.firstname).toBe("Updated");
+    expect(res.body.lastname).toBe("BENAYED");
+  });
+
+  test("PUT /users/me cannot reassign email or password (mass assignment)", async () => {
+    const res = await request(app).put("/users/me").set("Authorization", `Bearer ${token}`)
+      .send({ email: "hijacked@example.com", password: "whatever" });
+    expect(res.status).toBe(200);
+    expect(res.body.email).toBe("aziz@example.com");
+
+    const login = await request(app).post("/auth/login").send({ email: "aziz@example.com", password: "s3cret" });
+    expect(login.status).toBe(200);
+  });
 });
 
 describe("Posts", () => {

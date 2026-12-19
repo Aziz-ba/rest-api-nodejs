@@ -14,6 +14,16 @@ router.get("/users/me", authenticate, wrap(async (req, res) => {
   res.json(user);
 }));
 
+// PUT /users/me — auth required; the user may only edit their own name fields.
+// Whitelisted fields, same pattern as PUT /posts/:id: a client cannot reassign
+// email, password or id through this route.
+router.put("/users/me", authenticate, wrap(async (req, res) => {
+  const user = await User.findByPk(req.user.id);
+  if (!user) return res.sendStatus(404);
+  await user.update(req.body, { fields: ["firstname", "lastname"] });
+  res.json(user);
+}));
+
 // GET /users — public list (no password exposed).
 router.get("/users", wrap(async (req, res) => {
   const users = await User.findAll({ attributes: ["id", "firstname", "lastname", "email"] });
