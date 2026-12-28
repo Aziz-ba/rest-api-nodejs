@@ -29,6 +29,19 @@ describe("Auth", () => {
     const res = await request(app).post("/auth/login").send({ email: "aziz@example.com", password: "nope" });
     expect(res.status).toBe(401);
   });
+
+  test("registering with the same email in a different case is still a duplicate (409)", async () => {
+    const res = await request(app).post("/auth/register").send({
+      firstname: "A", lastname: "B", email: "Aziz@Example.com", password: "s3cret",
+    });
+    expect(res.status).toBe(409);
+  });
+
+  test("login succeeds regardless of the email's letter case", async () => {
+    const res = await request(app).post("/auth/login").send({ email: "AZIZ@EXAMPLE.COM", password: "s3cret" });
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeDefined();
+  });
 });
 
 describe("Users", () => {
