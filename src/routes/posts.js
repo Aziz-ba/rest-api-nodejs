@@ -13,11 +13,27 @@ function paginate(query) {
   return { limit, offset: (page - 1) * limit, page };
 }
 
+// Tags are stored as a flat "a,b,c" string. Escape LIKE wildcards in the tag
+// itself, then match it as a whole comma-delimited entry (exact, first, last
+// or middle) instead of a raw substring — otherwise ?tag=eta would also match
+// a post merely tagged "retail".
+function tagWhere(rawTag) {
+  const tag = String(rawTag).replace(/[%_]/g, (c) => `\\${c}`);
+  return {
+    [Op.or]: [
+      { [Op.like]: tag },
+      { [Op.like]: `${tag},%` },
+      { [Op.like]: `%,${tag}` },
+      { [Op.like]: `%,${tag},%` },
+    ],
+  };
+}
+
 // GET /posts — list with pagination, optional ?tag= and ?q= (search title/content).
 router.get("/posts", wrap(async (req, res) => {
   const { limit, offset, page } = paginate(req.query);
   const where = {};
-  if (req.query.tag) where.tags = { [Op.like]: `%${req.query.tag}%` };
+  if (req.query.tag) where.tags = tagWhere(req.query.tag);
   if (req.query.q) {
     where[Op.or] = [
       { title: { [Op.like]: `%${req.query.q}%` } },

@@ -123,6 +123,25 @@ describe("Posts", () => {
     expect(res.body.data.length).toBeGreaterThan(0);
   });
 
+  test("?tag matches a whole tag, not a substring of another tag", async () => {
+    await request(app).post("/posts").set("Authorization", `Bearer ${token}`)
+      .send({ title: "Retail post", content: "about retail", tags: "retail,shopping" });
+
+    // "eta" is a substring of "retail" but is not itself a tag — must not match.
+    const substringMatch = await request(app).get("/posts?tag=eta");
+    expect(substringMatch.body.data.some((p) => p.title === "Retail post")).toBe(false);
+
+    // Exact tags, including the first and last entries of the comma list, must match.
+    const first = await request(app).get("/posts?tag=retail");
+    expect(first.body.data.some((p) => p.title === "Retail post")).toBe(true);
+    const last = await request(app).get("/posts?tag=shopping");
+    expect(last.body.data.some((p) => p.title === "Retail post")).toBe(true);
+
+    // "intro" (an existing tag on a different post) must not match "tech,intro" is unaffected.
+    const existing = await request(app).get("/posts?tag=tech");
+    expect(existing.body.data.some((p) => p.title === "My post")).toBe(true);
+  });
+
   test("owner can update the title (200)", async () => {
     const res = await request(app).put(`/posts/${postId}`).set("Authorization", `Bearer ${token}`)
       .send({ title: "Edited title" });
